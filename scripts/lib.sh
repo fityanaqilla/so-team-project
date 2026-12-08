@@ -116,6 +116,8 @@ load_env() {
   : "${DB_PORT:=3306}"
   : "${ENABLE_FIREWALL:=true}"
   : "${SSH_PORT:=22}"
+  : "${SSH_KEY_ONLY:=auto}"
+  : "${ALERT_EMAIL:=}"
   export APP_PORT DOMAIN_NAME DB_HOST DB_PORT
 }
 
@@ -130,6 +132,8 @@ validate_env() {
   [[ $DB_HOST == "127.0.0.1" || $DB_HOST == "localhost" ]] \
     || die "DB_HOST harus loopback (127.0.0.1/localhost) agar database tidak terekspos publik."
   case $ENABLE_FIREWALL in true | false) ;; *) die "ENABLE_FIREWALL harus true atau false." ;; esac
+  case $SSH_KEY_ONLY in auto | true | false) ;; *) die "SSH_KEY_ONLY harus auto, true, atau false." ;; esac
+  [[ -z $ALERT_EMAIL || $ALERT_EMAIL =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || die "ALERT_EMAIL tidak valid."
   if [[ ${#DB_PASS} -lt 12 || $DB_PASS == CHANGE_ME* ]]; then
     die "DB_PASS terlalu lemah / masih placeholder. Gunakan >=12 karakter (atau ./deploy.sh --init-env)."
   fi
@@ -162,6 +166,14 @@ install_if_changed() {
     chmod "$mode" "$dst"
     chown "$owner" "$dst"
   fi
+}
+
+write_managed_file() {
+  local dst=$1 mode=$2 owner=$3 content=$4 tmp
+  tmp=$(mktemp "${TMP_DIR:-/tmp}/managed.XXXXXX")
+  printf '%s\n' "$content" > "$tmp"
+  install_if_changed "$tmp" "$dst" "$mode" "$owner"
+  rm -f "$tmp"
 }
 
 wait_until() {          # wait_until DETIK "deskripsi" perintah...

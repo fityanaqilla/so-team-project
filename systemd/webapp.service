@@ -2,6 +2,9 @@
 Description=Enterprise Multi-Tier Backend Application Service
 After=network.target mariadb.service
 Wants=mariadb.service
+# Crash-loop guard: maksimal 10 restart per 60 detik
+StartLimitIntervalSec=60
+StartLimitBurst=10
 
 [Service]
 Type=simple
@@ -12,7 +15,7 @@ EnvironmentFile=/etc/webapp/webapp.env
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 /var/www/webapp/app.py
 Restart=always
-RestartSec=5s
+RestartSec=2s
 TimeoutStopSec=10s
 UMask=0027
 

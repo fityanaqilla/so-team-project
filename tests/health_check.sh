@@ -62,11 +62,23 @@ if [[ ${1:-} == "--self-heal" ]]; then
     echo "  [SKIP] butuh root"
   else
     OLD_PID=$(systemctl show --property MainPID --value webapp.service)
-    kill -9 "$OLD_PID"
-    sleep 7
-    NEW_PID=$(systemctl show --property MainPID --value webapp.service)
-    check "systemd menghidupkan ulang (PID ${OLD_PID} -> ${NEW_PID})" \
-      bash -c "systemctl is-active --quiet webapp.service && [ '${OLD_PID}' != '${NEW_PID}' ]"
+    if [[ ! $OLD_PID =~ ^[0-9]+$ ]] || (( OLD_PID <= 0 )) || ! kill -0 "$OLD_PID" 2>/dev/null; then
+      echo "  [FAIL] MainPID tidak valid; pengujian self-heal dibatalkan."
+      FAIL=$((FAIL + 1))
+    else
+      T0=$(date +%s%N)
+      kill -9 "$OLD_PID"
+      NEW_PID=$OLD_PID
+      for _ in $(seq 1 100); do
+        sleep 0.2
+        NEW_PID=$(systemctl show --property MainPID --value webapp.service)
+        if systemctl is-active --quiet webapp.service && [[ $NEW_PID =~ ^[0-9]+$ && $NEW_PID -gt 0 && $NEW_PID != "$OLD_PID" ]]; then break; fi
+      done
+      REC_MS=$(( ($(date +%s%N) - T0) / 1000000 ))
+      check "systemd menghidupkan ulang (PID ${OLD_PID} -> ${NEW_PID})" \
+        bash -c "systemctl is-active --quiet webapp.service && [ '${OLD_PID}' != '${NEW_PID}' ]"
+      check "waktu pemulihan <= 10 detik (rubrik Milestone 3)" test "$REC_MS" -le 10000
+    fi
   fi
 fi
 

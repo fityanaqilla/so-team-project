@@ -20,7 +20,10 @@ source "${SCRIPT_DIR}/scripts/02_install_deps.sh"
 source "${SCRIPT_DIR}/scripts/03_configure_sec.sh"
 # shellcheck source=scripts/04_deploy_stack.sh
 source "${SCRIPT_DIR}/scripts/04_deploy_stack.sh"
-
+# shellcheck source=scripts/05_harden_os.sh
+source "${SCRIPT_DIR}/scripts/05_harden_os.sh"
+# shellcheck source=scripts/06_setup_resilience.sh
+source "${SCRIPT_DIR}/scripts/06_setup_resilience.sh"
 enable_strict_mode
 
 usage() {
@@ -65,6 +68,8 @@ setup_users
 install_deps
 configure_security
 deploy_stack
+harden_os
+setup_resilience
 
 log_ok "=== DEPLOY SELESAI ==="
 log_info "Uji: curl http://127.0.0.1/health   |   ./tests/health_check.sh"

@@ -48,22 +48,34 @@ Distro yang didukung: Ubuntu/Debian (apt) dan RHEL family — Rocky, AlmaLinux, 
 ```
 project-root/
 ├── README.md
-├── deploy.sh                    # Master installer (strict mode, trap, lock, orkestrasi)
-├── env.example                  # Template environment variable
-├── app/app.py                   # Backend tier 2 (stdlib + PyMySQL)
-├── systemd/webapp.service       # Custom unit + sandboxing
+├── deploy.sh
+├── env.example
+├── app/
+│   └── app.py
+├── systemd/
+│   └── webapp.service
 ├── configs/
-│   ├── nginx.conf.template      # Reverse proxy (dirender envsubst)
-│   └── database.cnf             # Hardening MariaDB
+│   ├── nginx.conf.template
+│   └── database.cnf
 ├── scripts/
-│   ├── lib.sh                   # Logging, trap, deteksi distro, validasi env, helper idempoten
-│   ├── 01_setup_users.sh        # User/group/direktori
-│   ├── 02_install_deps.sh       # Paket (apt/dnf, non-interaktif)
-│   ├── 03_configure_sec.sh      # Firewall (ufw/firewalld) & SELinux boolean
-│   └── 04_deploy_stack.sh       # DB, app, unit systemd, nginx
-└── tests/
-    ├── health_check.sh          # Smoke test + uji self-healing
-    └── idempotency_test.sh      # Jalankan deploy 2x & bandingkan state
+│   ├── lib.sh
+│   ├── 01_setup_users.sh
+│   ├── 02_install_deps.sh
+│   ├── 03_configure_sec.sh
+│   ├── 04_deploy_stack.sh
+│   ├── 05_harden_os.sh
+│   ├── 06_setup_resilience.sh
+│   └── check_integrity.sh
+├── tests/
+│   ├── health_check.sh
+│   ├── idempotency_test.sh
+│   ├── m3_verify.sh
+│   ├── chaos_test.sh
+│   ├── audit_scan.sh
+│   ├── replication_audit.sh
+│   └── netns_demo.sh
+└── docs/
+    └── PANDUAN_AUDIT.md
 ```
 
 ## Fitur Robust Bash
@@ -75,6 +87,7 @@ project-root/
 - Password SQL di-escape dan dikirim via stdin (tidak tampil di `ps`).
 - Config nginx divalidasi dengan `nginx -t`; bila gagal, versi lama dipulihkan otomatis.
 - Modul dapat dijalankan mandiri, mis. `sudo scripts/01_setup_users.sh`.
+
 
 ## Hardening Systemd
 
@@ -91,6 +104,48 @@ Audit: `systemd-analyze security webapp.service`.
 | Dependensi | `systemctl list-dependencies webapp.service` | _(lampirkan)_ |
 | Distro Debian-family | Ubuntu 22.04/24.04 | _(OS & tanggal)_ |
 | Distro RHEL-family | Rocky/Alma 9 | _(OS & tanggal)_ |
+
+## Milestone 3 — Network Isolation, Hardening & Peer Testing
+
+Milestone 3 menambahkan beberapa fitur keamanan dan ketahanan sistem.
+
+| Modul | Fungsi |
+|---|---|
+| `05_harden_os.sh` | Hardening OS, pengamanan SSH, dan verifikasi isolasi port layanan |
+| `06_setup_resilience.sh` | File Integrity Monitoring (FIM), logrotate, journald, dan konfigurasi pemulihan layanan |
+| `check_integrity.sh` | Memeriksa perubahan file berdasarkan hash SHA-256 |
+
+### Perubahan dari Milestone 2
+
+- `webapp.service` menggunakan `RestartSec=2s` dan batas restart untuk menangani crash berulang.
+- Nginx memberikan respons JSON 503 ketika backend tidak tersedia.
+- `env.example` menyediakan konfigurasi `SSH_KEY_ONLY` dan `ALERT_EMAIL`.
+- FIM memeriksa integritas file konfigurasi menggunakan baseline SHA-256 dan systemd timer.
+
+### File Integrity Monitoring (FIM)
+
+Baseline FIM tidak otomatis diganti saat deploy ulang. Jika terdeteksi perubahan, periksa terlebih dahulu apakah perubahan tersebut sah.
+
+Jika perubahan sudah dipastikan aman, baseline dapat dibuat ulang menggunakan:
+
+`sudo scripts/06_setup_resilience.sh --rebaseline`
+
+Baseline lama akan dicadangkan sebelum diganti.
+
+### Pengujian Milestone 3
+
+| Pengujian | Perintah |
+|---|---|
+| Verifikasi hardening | `sudo ./tests/m3_verify.sh` |
+| Chaos testing | `sudo ./tests/chaos_test.sh --yes` |
+| Network namespace | `sudo ./tests/netns_demo.sh` |
+| Audit Nmap dan ApacheBench | `./tests/audit_scan.sh <IP-VM-mitra>` |
+| Replikasi pada VM bersih | `sudo ./tests/replication_audit.sh` |
+| Idempotensi | `sudo ./tests/idempotency_test.sh` |
+
+**Catatan:** Pengujian yang mengubah konfigurasi sistem, jaringan, SSH, atau menghentikan layanan hanya dilakukan pada VM pengujian khusus. Audit jaringan hanya dilakukan pada VM yang sudah mendapat izin.
+
+Panduan lengkap pengujian dan bukti peer audit tersedia di `docs/PANDUAN_AUDIT.md`.
 
 ## Troubleshooting
 

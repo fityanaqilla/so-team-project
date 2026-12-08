@@ -7,6 +7,16 @@ server {
     client_max_body_size 1m;
     add_header X-Content-Type-Options nosniff always;
 
+    # Backend mati/timeout -> 503 JSON ramah.
+    # Respons 503 dari aplikasi sendiri diteruskan apa adanya.
+    error_page 502 504 = @unavailable;
+    location @unavailable {
+        default_type application/json;
+        add_header Retry-After 5 always;
+        add_header X-Content-Type-Options nosniff always;
+        return 503 '{"status":"error","detail":"service temporarily unavailable"}';
+    }
+
     location / {
         proxy_pass http://127.0.0.1:${APP_PORT};
         proxy_http_version 1.1;
