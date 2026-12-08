@@ -98,12 +98,11 @@ Audit: `systemd-analyze security webapp.service`.
 
 | Uji | Perintah | Hasil / Screenshot |
 |---|---|---|
-| Idempoten 2x | `sudo ./tests/idempotency_test.sh` | _(lampirkan `tests/evidence/`)_ |
-| Smoke test | `./tests/health_check.sh --self-heal` | _(lampirkan)_ |
-| Skor sandbox | `systemd-analyze security webapp.service` | _(lampirkan)_ |
-| Dependensi | `systemctl list-dependencies webapp.service` | _(lampirkan)_ |
-| Distro Debian-family | Ubuntu 22.04/24.04 | _(OS & tanggal)_ |
-| Distro RHEL-family | Rocky/Alma 9 | _(OS & tanggal)_ |
+| Idempoten 2x | `sudo ./tests/idempotency_test.sh` | _(lampiran `tests/evidence/`)_ |
+| Smoke test | `./tests/health_check.sh --self-heal` | _(lampiran)_ |
+| Skor sandbox | `systemd-analyze security webapp.service` | _(lampiran)_ |
+| Dependensi | `systemctl list-dependencies webapp.service` | _(lampiran)_ |
+
 
 ## Milestone 3 — Network Isolation, Hardening & Peer Testing
 
